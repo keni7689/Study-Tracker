@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreakFlow — Habit Tracker</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235047E5'/%3E%3Cpath d='M6 19.5L12 24.5L26 8.5' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M19 8.5L26 8.5L26 15.5' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<style>
+/* ====================================================
+   DESIGN TOKENS
+   ==================================================== */
+:root {
+  --bg:         #FAFAF8;
+  --surface:    #FFFFFF;
+  --surface2:   #F3F3F0;
+  --border:     #E8E7E3;
+  --border2:    #D8D7D2;
+  --text:       #1A1816;
+  --text2:      #706E6A;
+  --text3:      #A8A6A2;
+  --accent:     #5047E5;
+  --accent-h:   #3F38CC;
+  --accent-s:   rgba(80,71,229,0.08);
+  --accent-s2:  rgba(80,71,229,0.14);
+  --success:    #16A34A;
+  --danger:     #DC2626;
+  --warn:       #D97706;
+  --nav-h:      56px;
+  --radius-s:   6px;
+  --radius-m:   10px;
+  --radius-l:   14px;
+  --radius-xl:  20px;
+  --shadow-s:   0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-m:   0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+  --shadow-l:   0 12px 32px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.06);
+  --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --ease-out:   cubic-bezier(0.16,1,0.3,1);
+  --t-fast:     0.12s;
+  --t-base:     0.18s;
+  --t-slow:     0.28s;
+}
+
+[data-theme="dark"] {
+  --bg:         #111110;
+  --surface:    #1C1B19;
+  --surface2:   #252421;
+  --border:     #2E2C29;
+  --border2:    #3A3835;
+  --text:       #EEECE8;
+  --text2:      #8C8A86;
+  --text3:      #5C5A57;
+  --accent:     #7B75FF;
+  --accent-h:   #8B85FF;
+  --accent-s:   rgba(123,117,255,0.1);
+  --accent-s2:  rgba(123,117,255,0.18);
+  --shadow-s:   0 1px 3px rgba(0,0,0,.3);
+  --shadow-m:   0 4px 12px rgba(0,0,0,.4);
+  --shadow-l:   0 12px 32px rgba(0,0,0,.5);
+}
+
+/* ====================================================
+   RESET & BASE
+   ==================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button { cursor: pointer; border: none; background: none; font: inherit; color: inherit; }
+input, textarea { font: inherit; color: inherit; }
+input:focus, button:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
+* { transition: background-color var(--t-base) ease, border-color var(--t-base) ease, color var(--t-fast) ease; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* ====================================================
+   LAYOUT
+   ==================================================== */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ====================================================
+   HEADER
+   ==================================================== */
+.app-header {
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 16px;
+  z-index: 50;
+  transition: background-color var(--t-base) ease, border-color var(--t-base) ease;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 3px;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  transition: all var(--t-fast) ease;
+}
+
+.nav-btn:hover { color: var(--text); background: var(--surface); }
+.nav-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-s);
+}
+
+.nav-btn svg { width: 14px; height: 14px; opacity: 0.7; }
+
+.header-spacer { flex: 1; }
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.week-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text2);
+  padding: 4px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  font-feature-settings: 'tnum';
+}
+
+.week-badge .sep { color: var(--text3); }
+
+.ring-wrap {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  cursor: default;
+}
+
+.ring-wrap svg { width: 32px; height: 32px; transform: rotate(-90deg); }
+
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 3; }
+.ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 69.1;
+  stroke-dashoffset: 69.1;
+  transition: stroke-dashoffset 0.6s var(--ease-out);
+}
+
+.ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  font-feature-settings: 'tnum';
+  color: var(--text);
+}
+
+.theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  transition: all var(--t-fast) ease;
+}
+
+.theme-btn:hover { color: var(--text); background: var(--surface); }
+.theme-btn svg { width: 15px; height: 15px; }
+
+/* ====================================================
+   MAIN / PAGES
+   ==================================================== */
+.app-main {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+  transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
+}
+
+.page.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+
+.page.exit-left {
+  opacity: 0;
+  transform: translateX(-16px);
+  pointer-events: none;
+}
+
+/* ====================================================
+   TOOLBAR
+   ==================================================== */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toolbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-s);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all var(--t-fast) ease;
+  flex-shrink: 0;
+}
+
+.btn svg { width: 14px; height: 14px; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent-h); transform: translateY(-1px); box-shadow: 0 3px 8px rgba(80,71,229,.3); }
+.btn-primary:active { transform: translateY(0); box-shadow: none; }
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); background: var(--surface2); border-color: var(--border2); }
+
+.btn-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid var(--border);
+}
+.btn-danger:hover { background: rgba(220,38,38,.06); border-color: var(--danger); }
+
+.save-indicator {
+  font-size: 12px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.save-indicator.show { opacity: 1; }
+.save-indicator svg { width: 12px; height: 12px; color: var(--success); }
+
+/* ====================================================
+   HABITS TABLE
+   ==================================================== */
+.habits-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  min-height: 0;
+}
+
+.habits-header {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 0;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  height: 38px;
+}
+
+.th-drag { width: 32px; flex-shrink: 0; }
+.th-color { width: 20px; flex-shrink: 0; }
+
+.th-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px 0 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.th-day {
+  width: 50px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text3);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: none;
+}
+
+.th-day.today-col { color: var(--accent); }
+
+.today-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: none;
+}
+
+.th-day.today-col .today-dot { display: block; }
+
+.th-progress {
+  width: 130px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.habits-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* EMPTY STATE */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--accent-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.empty-icon svg { width: 26px; height: 26px; color: var(--accent); }
+
+.empty-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; }
+.empty-sub { font-size: 13px; color: var(--text2); max-width: 280px; }
+
+/* HABIT ROW */
+.habit-row {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 0;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--t-fast) ease;
+  cursor: default;
+  height: 50px;
+  position: relative;
+}
+
+.habit-row:last-child { border-bottom: none; }
+.habit-row:hover { background: var(--surface2); }
+.habit-row.dragging { opacity: 0.5; }
+.habit-row.drag-over { border-top: 2px solid var(--accent); }
+
+.drag-handle {
+  width: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--t-fast) ease;
+}
+.habit-row:hover .drag-handle { opacity: 1; }
+.drag-handle:active { cursor: grabbing; }
+.drag-handle svg { width: 14px; height: 14px; }
+
+.habit-color-stripe {
+  width: 4px;
+  height: 26px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  transition: none;
+}
+
+.habit-name-cell {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.habit-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.habit-edit-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  opacity: 0;
+  transition: all var(--t-fast) ease;
+  flex-shrink: 0;
+}
+.habit-edit-btn:hover { color: var(--text); background: var(--border); opacity: 1; }
+.habit-row:hover .habit-edit-btn { opacity: 1; }
+.habit-edit-btn svg { width: 13px; height: 13px; }
+
+/* DAY CHECKBOXES */
+.day-cell {
+  width: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-cell.today-col { background: var(--accent-s); }
+
+.checkbox-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border2);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: border-color var(--t-fast) ease, background var(--t-base) var(--ease-spring), transform var(--t-base) var(--ease-spring);
+  overflow: hidden;
+}
+
+.checkbox-btn:hover { border-color: var(--cb-color, var(--accent)); }
+
+.checkbox-btn.done {
+  border-color: var(--cb-color, var(--accent));
+  background: var(--cb-color, var(--accent));
+  transform: scale(1.06);
+}
+
+.checkbox-btn .cb-check {
+  opacity: 0;
+  transform: scale(0.5) rotate(-10deg);
+  transition: opacity var(--t-base) ease, transform var(--t-base) var(--ease-spring);
+}
+
+.checkbox-btn.done .cb-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.checkbox-btn .cb-check svg {
+  width: 13px;
+  height: 13px;
+  color: white;
+  stroke-width: 2.5;
+}
+
+/* Ripple */
+.checkbox-btn::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: var(--cb-color, var(--accent));
+  opacity: 0;
+  border-radius: 50%;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+.checkbox-btn.rippling::after {
+  animation: cb-ripple 0.4s ease-out forwards;
+}
+
+@keyframes cb-ripple {
+  0% { opacity: 0.25; transform: scale(0); }
+  100% { opacity: 0; transform: scale(3); }
+}
+
+/* PROGRESS */
+.progress-cell {
+  width: 130px;
+  flex-shrink: 0;
+  padding: 0 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.progress-pct {
+  font-size: 11.5px;
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+  color: var(--text2);
+}
+
+.progress-track {
+  height: 5px;
+  background: var(--surface2);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s var(--ease-out);
+}
+
+/* ====================================================
+   STATS BAR
+   ==================================================== */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-right: 1px solid var(--border);
+}
+
+.stat-item:last-child { border-right: none; }
+
+.stat-icon { font-size: 15px; line-height: 1; }
+
+.stat-body { display: flex; flex-direction: column; }
+
+.stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  font-feature-settings: 'tnum';
+  letter-spacing: -0.5px;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.stat-label { font-size: 11px; color: var(--text2); }
+
+/* ====================================================
+   DASHBOARD PAGE
+   ==================================================== */
+.dashboard-grid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* Stats cards */
+.dash-cards {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: box-shadow var(--t-base) ease, transform var(--t-base) ease;
+}
+
+.dash-card:hover { box-shadow: var(--shadow-m); transform: translateY(-1px); }
+
+.dash-card-icon { font-size: 18px; line-height: 1; }
+.dash-card-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  font-feature-settings: 'tnum';
+  color: var(--text);
+  line-height: 1;
+}
+.dash-card-label { font-size: 11px; color: var(--text2); }
+
+/* Charts row */
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex-shrink: 0;
+  height: 210px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.chart-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* Bottom row */
+.dash-bottom {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.heatmap-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.heatmap-row-labels {
+  display: flex;
+  gap: 3px;
+  flex-direction: column;
+}
+
+.heatmap-content {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.heatmap-week-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 18px;
+}
+
+.heatmap-week-label {
+  font-size: 10px;
+  color: var(--text3);
+  height: 12px;
+  display: flex;
+  align-items: center;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+
+.heatmap-grid-wrap {
+  flex: 1;
+}
+
+.heatmap-day-names {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 3px;
+}
+
+.heatmap-day-name {
+  flex: 1;
+  font-size: 10px;
+  color: var(--text3);
+  text-align: center;
+}
+
+.heatmap-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.heatmap-week-row {
+  display: flex;
+  gap: 3px;
+}
+
+.heatmap-cell {
+  flex: 1;
+  height: 12px;
+  border-radius: 2px;
+  transition: transform 0.1s ease;
+}
+
+.heatmap-cell:hover { transform: scale(1.2); }
+
+/* Side column */
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.badges-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.badges-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.badge-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text2);
+  transition: all var(--t-fast) ease;
+}
+
+.badge-item.earned {
+  background: var(--accent-s);
+  border-color: var(--accent-s2);
+  color: var(--accent);
+}
+
+.badge-item.locked { opacity: 0.45; }
+.badge-item .badge-icon { font-size: 14px; }
+
+.quote-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quote-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text3); }
+
+.quote-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+/* ====================================================
+   SVG BAR CHARTS
+   ==================================================== */
+.bar-chart-svg { width: 100%; height: 100%; overflow: visible; }
+
+.bar-rect {
+  transition: height 0.6s var(--ease-out), y 0.6s var(--ease-out);
+}
+
+.bar-label {
+  font-size: 9.5px;
+  fill: var(--text3);
+  text-anchor: middle;
+  font-family: inherit;
+}
+
+.bar-value-label {
+  font-size: 9px;
+  fill: var(--text2);
+  text-anchor: middle;
+  font-family: inherit;
+}
+
+.h-bar-label {
+  font-size: 10.5px;
+  fill: var(--text2);
+  font-family: inherit;
+  dominant-baseline: middle;
+}
+
+.h-bar-pct {
+  font-size: 10px;
+  fill: var(--text2);
+  text-anchor: end;
+  dominant-baseline: middle;
+  font-family: inherit;
+  font-feature-settings: 'tnum';
+}
+
+/* ====================================================
+   MODALS
+   ==================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-slow) ease;
+  backdrop-filter: blur(2px);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -44%) scale(0.96);
+  z-index: 300;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-l);
+  width: 400px;
+  max-width: calc(100vw - 48px);
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--t-slow) var(--ease-out);
+}
+
+.modal.open {
+  opacity: 1;
+  pointer-events: all;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.modal-sm { width: 340px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 0;
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  transition: all var(--t-fast) ease;
+}
+
+.modal-close:hover { background: var(--surface2); color: var(--text); }
+.modal-close svg { width: 14px; height: 14px; }
+
+.modal-body { padding: 16px 20px; }
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 18px;
+}
+
+.modal-footer .spacer { flex: 1; }
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.form-group:last-child { margin-bottom: 0; }
+
+.form-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.form-input {
+  padding: 8px 11px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  font-size: 14px;
+  transition: border-color var(--t-fast) ease;
+  width: 100%;
+}
+
+.form-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.color-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-fast) ease;
+  position: relative;
+  border: 2px solid transparent;
+}
+
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px currentColor;
+}
+
+.color-swatch.selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.4);
+}
+
+.modal-description {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+/* ====================================================
+   COMMAND PALETTE
+   ==================================================== */
+.cmd-palette {
+  position: fixed;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.96);
+  z-index: 400;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-l);
+  width: 500px;
+  max-width: calc(100vw - 48px);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--t-base) var(--ease-out);
+}
+
+.cmd-palette.open {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(-50%) scale(1);
+}
+
+.cmd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmd-search svg { width: 16px; height: 16px; color: var(--text3); flex-shrink: 0; }
+
+.cmd-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.cmd-input::placeholder { color: var(--text3); }
+
+.cmd-list {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  transition: background var(--t-fast) ease;
+}
+
+.cmd-item:hover, .cmd-item.focused {
+  background: var(--surface2);
+}
+
+.cmd-item-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.cmd-item-label { flex: 1; font-size: 13.5px; font-weight: 500; }
+
+.cmd-item-shortcut {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-weight: 500;
+  font-family: 'SF Mono', 'Menlo', 'Monaco', monospace;
+}
+
+.cmd-footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface2);
+}
+
+.cmd-hint {
+  font-size: 11px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-family: 'SF Mono', 'Menlo', 'Monaco', monospace;
+  color: var(--text2);
+}
+
+/* ====================================================
+   TOAST NOTIFICATIONS
+   ==================================================== */
+.toast-wrap {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-l);
+  opacity: 0;
+  transform: translateY(12px) scale(0.95);
+  transition: all 0.25s var(--ease-out);
+  pointer-events: all;
+  white-space: nowrap;
+  max-width: 420px;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast-action {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.1s;
+}
+.toast-action:hover { background: rgba(255,255,255,0.1); }
+
+.toast svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ====================================================
+   TOOLTIP
+   ==================================================== */
+[data-tip] {
+  position: relative;
+}
+[data-tip]::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 100;
+}
+[data-tip]:hover::before { opacity: 1; }
+
+/* ====================================================
+   CONFETTI
+   ==================================================== */
+.confetti-piece {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 999;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  0%   { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+}
+
+/* ====================================================
+   ANIMATIONS
+   ==================================================== */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-once {
+  0%  { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100%{ transform: scale(1); }
+}
+
+.animate-in { animation: fadeUp 0.3s var(--ease-out) both; }
+.pulse-once { animation: pulse-once 0.35s var(--ease-spring); }
+
+/* ====================================================
+   SCROLLBAR IN TABLE
+   ==================================================== */
+.habits-body::-webkit-scrollbar { width: 4px; }
+.habits-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ====================================================
+   IMPORT HIDDEN INPUT
+   ==================================================== */
+#import-file-input { display: none; }
+
+/* ====================================================
+   RESPONSIVE (secondary)
+   ==================================================== */
+@media (max-width: 900px) {
+  .dash-cards { grid-template-columns: repeat(3, 1fr); }
+  .charts-row { grid-template-columns: 1fr; height: auto; }
+  .dash-bottom { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ============ HEADER ============ -->
+  <header class="app-header">
+    <!-- Brand -->
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StreakFlow logo">
+        <rect width="28" height="28" rx="7" fill="var(--accent)"/>
+        <path d="M5 16.5L10.5 21.5L23 7.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17 7.5H23V13.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">StreakFlow</span>
+    </div>
+
+    <!-- Nav tabs -->
+    <nav class="header-nav" role="tablist">
+      <button class="nav-btn active" id="nav-habits" data-page="habits" onclick="switchPage('habits')" role="tab" aria-selected="true" data-tip="Habits (H)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5 7h6M5 10h4"/></svg>
+        Habits
+      </button>
+      <button class="nav-btn" id="nav-dashboard" data-page="dashboard" onclick="switchPage('dashboard')" role="tab" aria-selected="false" data-tip="Dashboard (D)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="8" width="4" height="6" rx="1"/><rect x="6" y="5" width="4" height="9" rx="1"/><rect x="10" y="2" width="4" height="12" rx="1"/></svg>
+        Dashboard
+      </button>
+    </nav>
+
+    <div class="header-spacer"></div>
+
+    <!-- Meta -->
+    <div class="header-meta">
+      <div class="week-badge" id="week-badge">
+        <span id="week-num">Week 25</span>
+        <span class="sep">·</span>
+        <span id="week-month">June 2026</span>
+      </div>
+
+      <!-- Daily completion ring -->
+      <div class="ring-wrap" data-tip="Today's completion">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <circle class="ring-bg" cx="16" cy="16" r="11"/>
+          <circle class="ring-fill" id="ring-fill" cx="16" cy="16" r="11"/>
+        </svg>
+        <span class="ring-pct" id="ring-pct">0%</span>
+      </div>
+
+      <!-- Theme toggle -->
+      <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" data-tip="Toggle theme (T)" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
+        </svg>
+        <svg id="theme-icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="display:none">
+          <path d="M12 10.5A6 6 0 0 1 5.5 4 6 6 0 0 0 12 10.5z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main class="app-main" role="main">
+
+    <!-- ======== PAGE: HABITS ======== -->
+    <section class="page active" id="page-habits" role="tabpanel" aria-labelledby="nav-habits">
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="openAddModal()" data-tip="Add habit (A)" aria-label="Add new habit">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+          Add Habit
+        </button>
+        <div class="save-indicator" id="save-indicator">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5L6 12L13 5"/></svg>
+          Saved
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-ghost" onclick="exportData()" data-tip="Export JSON backup" aria-label="Export data">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v8M5 8l3 3 3-3M3 13h10"/></svg>
+            Export
+          </button>
+          <button class="btn btn-ghost" onclick="triggerImport()" data-tip="Import JSON backup" aria-label="Import data">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 13V5M5 8l3-3 3 3M3 13h10"/></svg>
+            Import
+          </button>
+          <button class="btn btn-ghost" onclick="openResetModal()" data-tip="Reset week (R)" aria-label="Reset week">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 3.5A6.5 6.5 0 1 0 13.5 9M13 3.5V1M13 3.5H10.5"/></svg>
+            Reset Week
+          </button>
+        </div>
+      </div>
+
+      <!-- Habits Table -->
+      <div class="habits-container" id="habits-container">
+
+        <!-- Table header -->
+        <div class="habits-header" id="habits-header">
+          <div class="th-drag"></div>
+          <div class="th-color"></div>
+          <div class="th-name">Habit</div>
+          <div class="th-day" id="th-0">Mon</div>
+          <div class="th-day" id="th-1">Tue</div>
+          <div class="th-day" id="th-2">Wed</div>
+          <div class="th-day" id="th-3">Thu</div>
+          <div class="th-day" id="th-4">Fri</div>
+          <div class="th-day" id="th-5">Sat</div>
+          <div class="th-day" id="th-6">Sun</div>
+          <div class="th-progress">Progress</div>
+        </div>
+
+        <!-- Table body -->
+        <div class="habits-body" id="habits-body">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state" style="display:none" aria-live="polite">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M9 11l3 3 5-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+            </svg>
+          </div>
+          <p class="empty-title">No habits yet</p>
+          <p class="empty-sub">Add your first habit to start building streaks and tracking your progress.</p>
+          <button class="btn btn-primary" onclick="openAddModal()" style="margin-top:4px">Add your first habit</button>
+        </div>
+      </div>
+
+      <!-- Stats bar -->
+      <div class="stats-bar" id="stats-bar">
+        <div class="stat-item">
+          <span class="stat-icon">📊</span>
+          <div class="stat-body">
+            <span class="stat-value" id="sb-pct">0%</span>
+            <span class="stat-label">This week</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">✅</span>
+          <div class="stat-body">
+            <span class="stat-value" id="sb-done">0</span>
+            <span class="stat-label">Completed</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">🔥</span>
+          <div class="stat-body">
+            <span class="stat-value" id="sb-streak">0</span>
+            <span class="stat-label">Day streak</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">🏆</span>
+          <div class="stat-body">
+            <span class="stat-value" id="sb-perfect">0</span>
+            <span class="stat-label">Perfect weeks</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">📅</span>
+          <div class="stat-body">
+            <span class="stat-value" id="sb-today">-</span>
+            <span class="stat-label">Today</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== PAGE: DASHBOARD ======== -->
+    <section class="page" id="page-dashboard" role="tabpanel" aria-labelledby="nav-dashboard">
+      <div class="dashboard-grid">
+
+        <!-- Stats cards -->
+        <div class="dash-cards" id="dash-cards">
+          <div class="dash-card animate-in" style="animation-delay:0s">
+            <span class="dash-card-icon">🔥</span>
+            <span class="dash-card-value" id="dc-streak">0</span>
+            <span class="dash-card-label">Current Streak</span>
+          </div>
+          <div class="dash-card animate-in" style="animation-delay:.04s">
+            <span class="dash-card-icon">⚡</span>
+            <span class="dash-card-value" id="dc-longest">0</span>
+            <span class="dash-card-label">Longest Streak</span>
+          </div>
+          <div class="dash-card animate-in" style="animation-delay:.08s">
+            <span class="dash-card-icon">✅</span>
+            <span class="dash-card-value" id="dc-total">0</span>
+            <span class="dash-card-label">Total Completed</span>
+          </div>
+          <div class="dash-card animate-in" style="animation-delay:.12s">
+            <span class="dash-card-icon">📈</span>
+            <span class="dash-card-value" id="dc-rate">0%</span>
+            <span class="dash-card-label">Success Rate</span>
+          </div>
+          <div class="dash-card animate-in" style="animation-delay:.16s">
+            <span class="dash-card-icon">🏆</span>
+            <span class="dash-card-value" id="dc-perfect">0</span>
+            <span class="dash-card-label">Perfect Weeks</span>
+          </div>
+          <div class="dash-card animate-in" style="animation-delay:.20s">
+            <span class="dash-card-icon">⭐</span>
+            <span class="dash-card-value" id="dc-score">0</span>
+            <span class="dash-card-label">Weekly Score</span>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Weekly Completion Trend</div>
+            <div class="chart-area" id="trend-chart-area"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Habit Consistency</div>
+            <div class="chart-area" id="consist-chart-area"></div>
+          </div>
+        </div>
+
+        <!-- Bottom row -->
+        <div class="dash-bottom">
+          <!-- Heatmap -->
+          <div class="heatmap-card">
+            <div class="chart-title">Activity Heatmap — Last 8 Weeks</div>
+            <div class="heatmap-content">
+              <div class="heatmap-week-labels" id="heatmap-week-labels"></div>
+              <div class="heatmap-grid-wrap">
+                <div class="heatmap-day-names" id="heatmap-day-names"></div>
+                <div class="heatmap-grid" id="heatmap-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side column -->
+          <div class="dash-side">
+            <div class="badges-card">
+              <div class="chart-title">Achievements</div>
+              <div class="badges-grid" id="badges-grid"></div>
+            </div>
+            <div class="quote-card">
+              <div class="quote-label">Daily Insight</div>
+              <p class="quote-text" id="daily-quote">"Small steps every day."</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeAllModals()"></div>
+
+<!-- Add Habit Modal -->
+<div class="modal" id="modal-add" role="dialog" aria-labelledby="modal-add-title" aria-modal="true">
+  <div class="modal-header">
+    <h2 class="modal-title" id="modal-add-title">Add New Habit</h2>
+    <button class="modal-close" onclick="closeAllModals()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  </div>
+  <div class="modal-body">
+    <div class="form-group">
+      <label class="form-label" for="add-name">Habit Name</label>
+      <input class="form-input" id="add-name" type="text" placeholder="e.g., Morning Run, Read 30 min…" maxlength="60" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-palette" id="add-color-palette"></div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeAllModals()">Cancel</button>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="confirmAdd()" id="add-submit-btn">Add Habit</button>
+  </div>
+</div>
+
+<!-- Edit Habit Modal -->
+<div class="modal" id="modal-edit" role="dialog" aria-labelledby="modal-edit-title" aria-modal="true">
+  <div class="modal-header">
+    <h2 class="modal-title" id="modal-edit-title">Edit Habit</h2>
+    <button class="modal-close" onclick="closeAllModals()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  </div>
+  <div class="modal-body">
+    <input type="hidden" id="edit-id">
+    <div class="form-group">
+      <label class="form-label" for="edit-name">Habit Name</label>
+      <input class="form-input" id="edit-name" type="text" maxlength="60" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-palette" id="edit-color-palette"></div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-danger" onclick="confirmDelete()" id="edit-delete-btn">Delete</button>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost" onclick="closeAllModals()">Cancel</button>
+    <button class="btn btn-primary" onclick="confirmEdit()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal modal-sm" id="modal-reset" role="dialog" aria-labelledby="modal-reset-title" aria-modal="true">
+  <div class="modal-header">
+    <h2 class="modal-title" id="modal-reset-title">Reset Current Week</h2>
+    <button class="modal-close" onclick="closeAllModals()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  </div>
+  <div class="modal-body">
+    <p class="modal-description">This will archive this week's data and clear all checkboxes. Your habits and settings are preserved. This cannot be undone.</p>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeAllModals()">Cancel</button>
+    <div class="spacer"></div>
+    <button class="btn btn-danger" onclick="confirmReset()">Reset Week</button>
+  </div>
+</div>
+
+<!-- Command Palette -->
+<div class="cmd-palette" id="cmd-palette" role="dialog" aria-label="Command palette" aria-modal="true">
+  <div class="cmd-search">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M11 11l2.5 2.5"/></svg>
+    <input class="cmd-input" id="cmd-input" type="text" placeholder="Search commands…" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="cmd-list" id="cmd-list"></div>
+  <div class="cmd-footer">
+    <span class="cmd-hint"><kbd class="kbd">↑↓</kbd> navigate</span>
+    <span class="cmd-hint"><kbd class="kbd">↵</kbd> select</span>
+    <span class="cmd-hint"><kbd class="kbd">esc</kbd> close</span>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toast-wrap" aria-live="assertive"></div>
+
+<!-- Hidden import input -->
+<input type="file" id="import-file-input" accept=".json">
+
+<script>
+/* ====================================================
+   STREAKFLOW — Complete Application Logic
+   ==================================================== */
+
+// ---- CONSTANTS ----
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const COLORS = [
+  '#EF4444','#F97316','#EAB308','#22C55E',
+  '#10B981','#06B6D4','#3B82F6','#6366F1',
+  '#8B5CF6','#EC4899','#14B8A6','#84CC16',
+];
+
+const QUOTES = [
+  '"Small steps every day lead to extraordinary results."',
+  '"You don\'t rise to your goals — you fall to your systems."',
+  '"What gets tracked gets improved."',
+  '"Consistency is the compound interest of self-improvement."',
+  '"A habit is a decision you make once."',
+  '"Progress, not perfection."',
+  '"The secret of getting ahead is getting started."',
+  '"Fall in love with the process, not just the results."',
+  '"Excellence is not a destination; it\'s a continuous journey."',
+  '"We are what we repeatedly do."',
+  '"Motivation gets you started. Habit keeps you going."',
+  '"Every action you take is a vote for the person you wish to become."',
+  '"The chains of habit are too light to be felt until too heavy to be broken."',
+  '"Success is the sum of small efforts, repeated day in and day out."',
+  '"Build the life you want, one habit at a time."',
+];
+
+const BADGE_DEFS = [
+  { id:'first',     icon:'🌱', label:'First Step',        test:(s)=>s.totalHabits>=1 },
+  { id:'five',      icon:'🎯', label:'Goal Setter',       test:(s)=>s.totalHabits>=5 },
+  { id:'streak7',   icon:'🔥', label:'7-Day Streak',      test:(s)=>s.longestStreak>=7 },
+  { id:'streak30',  icon:'🔥', label:'30-Day Streak',     test:(s)=>s.longestStreak>=30 },
+  { id:'streak100', icon:'💯', label:'100-Day Streak',    test:(s)=>s.longestStreak>=100 },
+  { id:'perfect1',  icon:'🏆', label:'Perfect Week',      test:(s)=>s.perfectWeeks>=1 },
+  { id:'perfect3',  icon:'🌟', label:'Hatrick',           test:(s)=>s.perfectWeeks>=3 },
+  { id:'master',    icon:'⭐', label:'Consistency Master',test:(s)=>s.successRate>=80 && s.weeksTracked>=4 },
+];
+
+const STORAGE_KEY = 'streakflow_v2';
+
+// ---- STATE ----
+
+let S = {
+  habits:   [],     // [{id,name,color,order}]
+  comps:    {},     // {weekKey: {habitId: [bool×7]}}
+  settings: { theme:'light' },
+  archives: [],     // [{weekKey,completions,score}]
+  lastWeek: '',     // weekKey of last known week
+};
+
+let editingColor = COLORS[0];
+let addingColor  = COLORS[3];
+let dragSrc = null;
+let cmdFocused = 0;
+
+// ---- STORAGE ----
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+    showSaveIndicator();
+  } catch(e) { console.error('Save failed', e); }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) S = JSON.parse(raw);
+  } catch(e) { S = { habits:[], comps:{}, settings:{theme:'light'}, archives:[], lastWeek:'' }; }
+  // defaults
+  if (!S.comps)    S.comps    = {};
+  if (!S.settings) S.settings = { theme:'light' };
+  if (!S.archives) S.archives = [];
+  if (!S.lastWeek) S.lastWeek = '';
+}
+
+function showSaveIndicator() {
+  const el = document.getElementById('save-indicator');
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(()=>el.classList.remove('show'), 2000);
+}
+
+// ---- WEEK UTILITIES ----
+
+function getMondayOf(d) {
+  const date = new Date(d);
+  const day = date.getDay();          // 0=Sun
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+
+function toYMD(d) {
+  return d.getFullYear()+'-'+
+    String(d.getMonth()+1).padStart(2,'0')+'-'+
+    String(d.getDate()).padStart(2,'0');
+}
+
+function getCurrentWeekKey() { return toYMD(getMondayOf(new Date())); }
+
+function getISOWeek(d) {
+  const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  tmp.setUTCDate(tmp.getUTCDate() + 4 - (tmp.getUTCDay()||7));
+  const ys = new Date(Date.UTC(tmp.getUTCFullYear(),0,1));
+  return Math.ceil((((tmp-ys)/86400000)+1)/7);
+}
+
+function getTodayDayIndex() {
+  const d = new Date().getDay(); // 0=Sun
+  return d === 0 ? 6 : d - 1;   // Mon=0, Sun=6
+}
+
+function getWeekDates(weekKey) {
+  const monday = new Date(weekKey + 'T00:00:00');
+  return Array.from({length:7}, (_,i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+}
+
+function formatWeekHeader() {
+  const monday = new Date(getCurrentWeekKey() + 'T00:00:00');
+  const wn = getISOWeek(monday);
+  const m = monday.toLocaleString('en-US', {month:'long'});
+  const y = monday.getFullYear();
+  return { week:`Week ${wn}`, month:`${m} ${y}` };
+}
+
+// ---- ENSURE WEEK EXISTS ----
+
+function ensureWeek(wk) {
+  if (!S.comps[wk]) {
+    S.comps[wk] = {};
+    S.habits.forEach(h => { S.comps[wk][h.id] = [false,false,false,false,false,false,false]; });
+  }
+  // Add new habits that might be missing
+  S.habits.forEach(h => {
+    if (!S.comps[wk][h.id]) S.comps[wk][h.id] = [false,false,false,false,false,false,false];
+  });
+}
+
+// ---- AUTO RESET ----
+
+function checkAutoReset() {
+  const cw = getCurrentWeekKey();
+  if (S.lastWeek && S.lastWeek !== cw) {
+    archiveWeek(S.lastWeek);
+    S.lastWeek = cw;
+    save();
+    showToast('🗓️ New week started — previous week archived!', 'info');
+  } else if (!S.lastWeek) {
+    S.lastWeek = cw;
+    save();
+  }
+}
+
+// ---- HABIT CRUD ----
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function addHabit(name, color) {
+  const h = { id:genId(), name, color, order: S.habits.length };
+  S.habits.push(h);
+  ensureWeek(getCurrentWeekKey());
+  save();
+  renderHabits();
+  renderStats();
+  updateRing();
+}
+
+function editHabit(id, name, color) {
+  const h = S.habits.find(x=>x.id===id);
+  if (!h) return;
+  h.name = name;
+  h.color = color;
+  save();
+  renderHabits();
+}
+
+function deleteHabit(id) {
+  const idx = S.habits.findIndex(x=>x.id===id);
+  if (idx === -1) return;
+  const removed = S.habits.splice(idx, 1)[0];
+  save();
+  renderHabits();
+  renderStats();
+  updateRing();
+  showToast(`Habit "${removed.name}" deleted`, 'info', 'Undo', () => {
+    S.habits.splice(idx, 0, removed);
+    ensureWeek(getCurrentWeekKey());
+    save();
+    renderHabits();
+    renderStats();
+    updateRing();
+  });
+}
+
+// ---- COMPLETIONS ----
+
+function toggleDay(habitId, dayIdx) {
+  const wk = getCurrentWeekKey();
+  ensureWeek(wk);
+  const was = S.comps[wk][habitId][dayIdx];
+  S.comps[wk][habitId][dayIdx] = !was;
+  save();
+  renderHabitRow(habitId);
+  renderStats();
+  updateRing();
+  checkPerfectDay();
+}
+
+function checkPerfectDay() {
+  const wk = getCurrentWeekKey();
+  const ti = getTodayDayIndex();
+  if (S.habits.length === 0) return;
+  const allDone = S.habits.every(h => S.comps[wk]?.[h.id]?.[ti]);
+  if (allDone) {
+    showToast('🎉 All habits done for today!', 'success');
+  }
+  // Check perfect week
+  if (isPerfectWeek(wk) && S.habits.length > 0) {
+    showToast('🏆 Perfect week achieved!', 'success');
+    launchConfetti();
+  }
+}
+
+function getDayCompletion(habitId, dayIdx, weekKey) {
+  const wk = weekKey || getCurrentWeekKey();
+  return S.comps[wk]?.[habitId]?.[dayIdx] || false;
+}
+
+function getWeekProgress(habitId, weekKey) {
+  const wk = weekKey || getCurrentWeekKey();
+  if (!S.comps[wk]?.[habitId]) return 0;
+  const done = S.comps[wk][habitId].filter(Boolean).length;
+  return done;
+}
+
+// ---- STATS ----
+
+function isPerfectWeek(wk) {
+  if (S.habits.length === 0) return false;
+  ensureWeek(wk);
+  return S.habits.every(h =>
+    S.comps[wk][h.id].every(Boolean)
+  );
+}
+
+function getPerfectWeeks() {
+  const cw = getCurrentWeekKey();
+  let count = 0;
+  Object.keys(S.comps).forEach(wk => { if (isPerfectWeek(wk)) count++; });
+  return count;
+}
+
+function getTotalCompleted() {
+  let total = 0;
+  Object.values(S.comps).forEach(week => {
+    Object.values(week).forEach(arr => { total += arr.filter(Boolean).length; });
+  });
+  return total;
+}
+
+function getTodayCompleted() {
+  const wk = getCurrentWeekKey();
+  const ti = getTodayDayIndex();
+  ensureWeek(wk);
+  return S.habits.filter(h => S.comps[wk][h.id][ti]).length;
+}
+
+function getWeekScore(weekKey) {
+  if (S.habits.length === 0) return 0;
+  const wk = weekKey || getCurrentWeekKey();
+  ensureWeek(wk);
+  let done=0, possible = S.habits.length * 7;
+  S.habits.forEach(h => { done += S.comps[wk][h.id].filter(Boolean).length; });
+  return possible === 0 ? 0 : Math.round((done/possible)*100);
+}
+
+function getSuccessRate() {
+  const weeks = Object.keys(S.comps).filter(k => S.habits.some(h => S.comps[k]?.[h.id]?.some(Boolean)));
+  if (weeks.length === 0) return 0;
+  const total = weeks.reduce((a,wk) => a + getWeekScore(wk), 0);
+  return Math.round(total / weeks.length);
+}
+
+function getCurrentStreak() {
+  // Count consecutive days backwards from today where ANY habit was completed
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  if (S.habits.length === 0) return 0;
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const wk = toYMD(getMondayOf(d));
+    const di = d.getDay() === 0 ? 6 : d.getDay() - 1;
+    const anyDone = S.habits.some(h => S.comps[wk]?.[h.id]?.[di]);
+    if (anyDone) { streak++; }
+    else { break; }
+  }
+  return streak;
+}
+
+function getLongestStreak() {
+  if (S.habits.length === 0) return 0;
+  // Get all dates with any completion
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let max = 0, cur = 0;
+  for (let i = 364; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const wk = toYMD(getMondayOf(d));
+    const di = d.getDay() === 0 ? 6 : d.getDay() - 1;
+    const anyDone = S.habits.some(h => S.comps[wk]?.[h.id]?.[di]);
+    if (anyDone) { cur++; max = Math.max(max, cur); }
+    else { cur = 0; }
+  }
+  return max;
+}
+
+function getHabitRate(habitId) {
+  const wks = Object.keys(S.comps);
+  if (wks.length === 0) return 0;
+  let done=0, total=0;
+  wks.forEach(wk => {
+    if (S.comps[wk][habitId]) {
+      done  += S.comps[wk][habitId].filter(Boolean).length;
+      total += 7;
+    }
+  });
+  return total === 0 ? 0 : Math.round((done/total)*100);
+}
+
+function getWeeksTracked() {
+  return Object.keys(S.comps).filter(wk =>
+    S.habits.some(h => S.comps[wk]?.[h.id]?.some(Boolean))
+  ).length;
+}
+
+function getAllStats() {
+  return {
+    currentStreak: getCurrentStreak(),
+    longestStreak: getLongestStreak(),
+    totalCompleted: getTotalCompleted(),
+    successRate: getSuccessRate(),
+    perfectWeeks: getPerfectWeeks(),
+    weekScore: getWeekScore(),
+    totalHabits: S.habits.length,
+    weeksTracked: getWeeksTracked(),
+  };
+}
+
+// ---- WEEKLY RESET ----
+
+function archiveWeek(wk) {
+  if (!S.comps[wk]) return;
+  // Save snapshot
+  S.archives.push({
+    weekKey: wk,
+    score: getWeekScore(wk),
+    completions: JSON.parse(JSON.stringify(S.comps[wk]))
+  });
+  // Keep archives bounded (last 52 weeks)
+  if (S.archives.length > 52) S.archives = S.archives.slice(-52);
+}
+
+function confirmReset() {
+  const wk = getCurrentWeekKey();
+  archiveWeek(wk);
+  // Reset current week
+  delete S.comps[wk];
+  ensureWeek(wk);
+  save();
+  closeAllModals();
+  renderHabits();
+  renderStats();
+  updateRing();
+  showToast('📁 Week archived and reset!', 'success');
+}
+
+// ---- RENDERING: HABIT TABLE ----
+
+function renderHabits() {
+  const body  = document.getElementById('habits-body');
+  const empty = document.getElementById('empty-state');
+
+  if (S.habits.length === 0) {
+    body.innerHTML = '';
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Sort by order
+  const sorted = [...S.habits].sort((a,b)=>(a.order||0)-(b.order||0));
+  body.innerHTML = sorted.map(h => buildRowHTML(h)).join('');
+
+  // Attach drag events
+  body.querySelectorAll('.habit-row').forEach(row => {
+    row.setAttribute('draggable', true);
+    row.addEventListener('dragstart', onDragStart);
+    row.addEventListener('dragover',  onDragOver);
+    row.addEventListener('drop',      onDrop);
+    row.addEventListener('dragend',   onDragEnd);
+  });
+}
+
+function buildRowHTML(h) {
+  const wk = getCurrentWeekKey();
+  ensureWeek(wk);
+  const checks = S.comps[wk][h.id] || [false,false,false,false,false,false,false];
+  const done = checks.filter(Boolean).length;
+  const pct  = Math.round((done/7)*100);
+  const ti   = getTodayDayIndex();
+
+  const cells = DAYS.map((_,i) => {
+    const checked = checks[i] ? 'done' : '';
+    const isToday = i === ti ? 'today-col' : '';
+    return `<div class="day-cell ${isToday}" data-habit="${h.id}" data-day="${i}" onclick="handleCheck(this,event)">
+      <button class="checkbox-btn ${checked}" style="--cb-color:${h.color}" aria-label="${DAYS[i]}" aria-checked="${!!checks[i]}">
+        <span class="cb-check"><svg viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.5L5.5 9.5L12.5 1.5"/></svg></span>
+      </button>
+    </div>`;
+  }).join('');
+
+  return `<div class="habit-row" data-id="${h.id}">
+    <div class="drag-handle">
+      <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="5" r="1.3"/><circle cx="10.5" cy="5" r="1.3"/><circle cx="5.5" cy="8.5" r="1.3"/><circle cx="10.5" cy="8.5" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></svg>
+    </div>
+    <div class="habit-color-stripe" style="background:${h.color}"></div>
+    <div class="habit-name-cell">
+      <span class="habit-name" title="${escHtml(h.name)}">${escHtml(h.name)}</span>
+      <button class="habit-edit-btn" onclick="openEditModal('${h.id}')" aria-label="Edit ${escHtml(h.name)}">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11.5 2.5a2.121 2.121 0 0 1 3 3L5 15 1 15 1 11 11.5 2.5z"/></svg>
+      </button>
+    </div>
+    ${cells}
+    <div class="progress-cell">
+      <div class="progress-label">
+        <span class="progress-pct">${pct}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct}%;background:${h.color}"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderHabitRow(habitId) {
+  const row = document.querySelector(`.habit-row[data-id="${habitId}"]`);
+  if (!row) return;
+  const h = S.habits.find(x=>x.id===habitId);
+  if (!h) return;
+  row.outerHTML = buildRowHTML(h);
+  // Re-attach drag
+  const newRow = document.querySelector(`.habit-row[data-id="${habitId}"]`);
+  if (newRow) {
+    newRow.setAttribute('draggable', true);
+    newRow.addEventListener('dragstart', onDragStart);
+    newRow.addEventListener('dragover',  onDragOver);
+    newRow.addEventListener('drop',      onDrop);
+    newRow.addEventListener('dragend',   onDragEnd);
+  }
+}
+
+function handleCheck(cell, e) {
+  e.stopPropagation();
+  const habitId = cell.dataset.habit;
+  const dayIdx  = parseInt(cell.dataset.day);
+  const btn = cell.querySelector('.checkbox-btn');
+  // Ripple
+  btn.classList.remove('rippling');
+  void btn.offsetWidth;
+  btn.classList.add('rippling');
+  setTimeout(()=>btn.classList.remove('rippling'), 400);
+  toggleDay(habitId, dayIdx);
+}
+
+// ---- TODAY COLUMN HIGHLIGHT ----
+
+function highlightTodayCol() {
+  const ti = getTodayDayIndex();
+  for (let i=0;i<7;i++) {
+    const th = document.getElementById(`th-${i}`);
+    if (!th) continue;
+    if (i===ti) {
+      th.classList.add('today-col');
+      // ensure dot exists
+      if (!th.querySelector('.today-dot')) {
+        const dot = document.createElement('span');
+        dot.className = 'today-dot';
+        th.appendChild(dot);
+      }
+    } else {
+      th.classList.remove('today-col');
+    }
+  }
+}
+
+// ---- STATS BAR ----
+
+function renderStats() {
+  const wk  = getCurrentWeekKey();
+  ensureWeek(wk);
+  if (S.habits.length === 0) {
+    ['sb-pct','sb-done','sb-streak','sb-perfect'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='—'; });
+    const tEl=document.getElementById('sb-today'); if(tEl) tEl.textContent='—';
+    return;
+  }
+  const score  = getWeekScore(wk);
+  const total  = getTotalCompleted();
+  const streak = getCurrentStreak();
+  const perf   = getPerfectWeeks();
+  const todayDone = getTodayCompleted();
+  const todayTotal= S.habits.length;
+
+  setElText('sb-pct',    score + '%');
+  setElText('sb-done',   total + '');
+  setElText('sb-streak', streak + '');
+  setElText('sb-perfect',perf + '');
+  setElText('sb-today',  todayDone + '/' + todayTotal);
+}
+
+// ---- RING ----
+
+function updateRing() {
+  const ti = getTodayDayIndex();
+  const wk = getCurrentWeekKey();
+  ensureWeek(wk);
+  if (S.habits.length === 0) {
+    setRingPct(0);
+    return;
+  }
+  const done = S.habits.filter(h => S.comps[wk]?.[h.id]?.[ti]).length;
+  const pct  = Math.round((done / S.habits.length) * 100);
+  setRingPct(pct);
+}
+
+function setRingPct(pct) {
+  const circumference = 2 * Math.PI * 11; // r=11
+  const offset = circumference * (1 - pct/100);
+  const ring = document.getElementById('ring-fill');
+  const label= document.getElementById('ring-pct');
+  if (ring)  ring.style.strokeDashoffset = offset;
+  if (label) label.textContent = pct + '%';
+  // Update ring stroke-dasharray
+  if (ring)  ring.style.strokeDasharray = circumference;
+}
+
+// ---- HEADER ----
+
+function renderHeader() {
+  const {week, month} = formatWeekHeader();
+  setElText('week-num',   week);
+  setElText('week-month', month);
+  highlightTodayCol();
+}
+
+// ---- RENDERING: DASHBOARD ----
+
+function renderDashboard() {
+  const st = getAllStats();
+
+  animateNum('dc-streak',  st.currentStreak);
+  animateNum('dc-longest', st.longestStreak);
+  animateNum('dc-total',   st.totalCompleted);
+  setElText('dc-rate',     st.successRate + '%');
+  animateNum('dc-perfect', st.perfectWeeks);
+  animateNum('dc-score',   st.weekScore);
+
+  drawTrendChart();
+  drawConsistencyChart();
+  drawHeatmap();
+  renderBadges(st);
+  renderQuote();
+}
+
+// ---- WEEKLY TREND CHART ----
+
+function drawTrendChart() {
+  const area = document.getElementById('trend-chart-area');
+  if (!area) return;
+  area.innerHTML = '';
+
+  // Get last 8 weeks
+  const today  = new Date();
+  today.setHours(0,0,0,0);
+  const weeks = [];
+  for (let w = 7; w >= 0; w--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - w*7);
+    const mon = getMondayOf(d);
+    const wk  = toYMD(mon);
+    const score = getWeekScore(wk);
+    weeks.push({ wk, score, label: mon.toLocaleString('en-US',{month:'short',day:'numeric'}) });
+  }
+
+  const W = area.clientWidth || 320;
+  const H = area.clientHeight || 140;
+  const padL=28, padR=8, padT=10, padB=24;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+  const barW = Math.floor(chartW / weeks.length) - 4;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+  svg.style.overflow = 'visible';
+
+  // Y axis labels
+  [0,25,50,75,100].forEach(v => {
+    const y = padT + chartH - (v/100)*chartH;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', padL-4);
+    line.setAttribute('x2', padL + chartW);
+    line.setAttribute('y1', y);
+    line.setAttribute('y2', y);
+    line.setAttribute('stroke', 'var(--border)');
+    line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', padL-6);
+    lbl.setAttribute('y', y+3);
+    lbl.setAttribute('text-anchor','end');
+    lbl.setAttribute('class','bar-label');
+    lbl.textContent = v+'%';
+    svg.appendChild(lbl);
+  });
+
+  weeks.forEach((w, i) => {
+    const x   = padL + (i * chartW/weeks.length) + 2;
+    const barH = (w.score/100) * chartH;
+    const y    = padT + chartH - barH;
+    const isCurrent = i === weeks.length-1;
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', x);
+    rect.setAttribute('y', padT + chartH);
+    rect.setAttribute('width', barW);
+    rect.setAttribute('height', 0);
+    rect.setAttribute('rx','3');
+    rect.setAttribute('fill', isCurrent ? 'var(--accent)' : 'var(--accent-s2)');
+    rect.setAttribute('class','bar-rect');
+    svg.appendChild(rect);
+
+    // Animate
+    setTimeout(() => {
+      rect.setAttribute('y', y);
+      rect.setAttribute('height', barH);
+    }, 50 + i*40);
+
+    // Label
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', x + barW/2);
+    lbl.setAttribute('y', padT + chartH + 14);
+    lbl.setAttribute('class','bar-label');
+    lbl.textContent = i===0||i===weeks.length-1||i===4 ? w.label : '';
+    svg.appendChild(lbl);
+  });
+
+  area.appendChild(svg);
+}
+
+// ---- CONSISTENCY CHART ----
+
+function drawConsistencyChart() {
+  const area = document.getElementById('consist-chart-area');
+  if (!area) return;
+  area.innerHTML = '';
+
+  if (S.habits.length === 0) {
+    area.innerHTML = '<p style="color:var(--text3);font-size:12px;padding:8px 0">Add habits to see consistency.</p>';
+    return;
+  }
+
+  const rates = S.habits.map(h => ({ name:h.name, color:h.color, rate:getHabitRate(h.id) }))
+    .sort((a,b)=>b.rate-a.rate);
+
+  const W = area.clientWidth || 320;
+  const H = area.clientHeight || 140;
+  const barH   = Math.min(Math.floor((H-10) / rates.length)-5, 18);
+  const labelW = 90;
+  const pctW   = 30;
+  const barAreaW = W - labelW - pctW - 12;
+  const rowH   = barH + 8;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  rates.forEach((r, i) => {
+    const y = 5 + i * rowH;
+    const cy = y + barH/2;
+
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', 0);
+    lbl.setAttribute('y', cy+1);
+    lbl.setAttribute('class','h-bar-label');
+    const shortName = r.name.length > 12 ? r.name.slice(0,11)+'…' : r.name;
+    lbl.textContent = shortName;
+    svg.appendChild(lbl);
+
+    // Track
+    const track = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    track.setAttribute('x', labelW);
+    track.setAttribute('y', y);
+    track.setAttribute('width', barAreaW);
+    track.setAttribute('height', barH);
+    track.setAttribute('rx','3');
+    track.setAttribute('fill','var(--surface2)');
+    svg.appendChild(track);
+
+    // Fill
+    const fill = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    fill.setAttribute('x', labelW);
+    fill.setAttribute('y', y);
+    fill.setAttribute('width', 0);
+    fill.setAttribute('height', barH);
+    fill.setAttribute('rx','3');
+    fill.setAttribute('fill', r.color);
+    svg.appendChild(fill);
+    setTimeout(()=>{ fill.setAttribute('width', Math.round((r.rate/100)*barAreaW)); }, 80+i*30);
+
+    const pct = document.createElementNS('http://www.w3.org/2000/svg','text');
+    pct.setAttribute('x', W);
+    pct.setAttribute('y', cy+1);
+    pct.setAttribute('class','h-bar-pct');
+    pct.textContent = r.rate+'%';
+    svg.appendChild(pct);
+  });
+
+  area.appendChild(svg);
+}
+
+// ---- HEATMAP ----
+
+function drawHeatmap() {
+  const grid     = document.getElementById('heatmap-grid');
+  const wkLabels = document.getElementById('heatmap-week-labels');
+  const dayNames = document.getElementById('heatmap-day-names');
+  if (!grid) return;
+  grid.innerHTML = '';
+  wkLabels.innerHTML = '';
+  dayNames.innerHTML = '';
+
+  // Day name row
+  DAYS.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'heatmap-day-name';
+    el.textContent = d.slice(0,1);
+    dayNames.appendChild(el);
+  });
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  for (let w = 7; w >= 0; w--) {
+    const mon = getMondayOf(new Date(today.getTime() - w*7*86400000));
+    const wk  = toYMD(mon);
+
+    // Week label
+    const wlEl = document.createElement('div');
+    wlEl.className = 'heatmap-week-label';
+    wlEl.textContent = mon.toLocaleString('en-US',{month:'short',day:'numeric'});
+    wkLabels.appendChild(wlEl);
+
+    // Week row
+    const rowEl = document.createElement('div');
+    rowEl.className = 'heatmap-week-row';
+
+    for (let d=0; d<7; d++) {
+      const date = new Date(mon);
+      date.setDate(date.getDate()+d);
+      const isFuture = date > today;
+
+      let intensity = 0;
+      if (!isFuture && S.comps[wk] && S.habits.length > 0) {
+        const done = S.habits.filter(h => S.comps[wk]?.[h.id]?.[d]).length;
+        intensity = done / S.habits.length;
+      }
+
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell';
+      cell.title = date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+      if (isFuture) {
+        cell.style.background = 'var(--surface2)';
+        cell.style.opacity = '0.4';
+      } else if (intensity === 0) {
+        cell.style.background = 'var(--surface2)';
+      } else {
+        // Interpolate from faint to accent
+        const a = Math.min(0.15 + intensity * 0.85, 1);
+        cell.style.background = `var(--accent)`;
+        cell.style.opacity = a;
+      }
+      rowEl.appendChild(cell);
+    }
+    grid.appendChild(rowEl);
+  }
+}
+
+// ---- BADGES ----
+
+function renderBadges(st) {
+  const grid = document.getElementById('badges-grid');
+  if (!grid) return;
+  grid.innerHTML = BADGE_DEFS.map(b => {
+    const earned = b.test(st);
+    return `<div class="badge-item ${earned?'earned':'locked'}" title="${b.label}">
+      <span class="badge-icon">${b.icon}</span>
+      <span>${b.label}</span>
+    </div>`;
+  }).join('');
+}
+
+// ---- QUOTE ----
+
+function renderQuote() {
+  const el = document.getElementById('daily-quote');
+  if (!el) return;
+  const day = new Date().getDay() + new Date().getDate();
+  el.textContent = QUOTES[day % QUOTES.length];
+}
+
+// ---- PAGE SWITCHING ----
+
+let currentPage = 'habits';
+
+function switchPage(page) {
+  if (page === currentPage) return;
+  const prev = document.getElementById(`page-${currentPage}`);
+  const next = document.getElementById(`page-${page}`);
+  if (!prev || !next) return;
+
+  prev.classList.add('exit-left');
+  setTimeout(()=>{ prev.classList.remove('active','exit-left'); }, 300);
+
+  next.classList.add('active');
+  next.style.transform = 'translateX(16px)';
+  next.style.opacity   = '0';
+  requestAnimationFrame(()=>{
+    next.style.transform = '';
+    next.style.opacity   = '';
+  });
+
+  // Update nav
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.page===page);
+    b.setAttribute('aria-selected', b.dataset.page===page);
+  });
+
+  currentPage = page;
+
+  if (page === 'dashboard') {
+    setTimeout(renderDashboard, 50);
+  }
+}
+
+// ---- THEME ----
+
+function toggleTheme() {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'light' : 'dark';
+  S.settings.theme = isDark ? 'light' : 'dark';
+  updateThemeIcon();
+  save();
+}
+
+function updateThemeIcon() {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const sun  = document.getElementById('theme-icon-sun');
+  const moon = document.getElementById('theme-icon-moon');
+  if (sun)  sun.style.display  = isDark ? 'none' : 'block';
+  if (moon) moon.style.display = isDark ? 'block': 'none';
+}
+
+// ---- MODALS ----
+
+let activeModal = null;
+
+function openAddModal() {
+  addingColor = COLORS[Math.floor(Math.random()*COLORS.length)];
+  document.getElementById('add-name').value = '';
+  buildColorPalette('add-color-palette', addingColor, (c)=>{ addingColor=c; });
+  openModal('modal-add');
+  setTimeout(()=>document.getElementById('add-name').focus(), 100);
+}
+
+function openEditModal(id) {
+  const h = S.habits.find(x=>x.id===id);
+  if (!h) return;
+  editingColor = h.color;
+  document.getElementById('edit-id').value   = id;
+  document.getElementById('edit-name').value = h.name;
+  buildColorPalette('edit-color-palette', editingColor, (c)=>{ editingColor=c; });
+  openModal('modal-edit');
+  setTimeout(()=>document.getElementById('edit-name').focus(), 100);
+}
+
+function openResetModal() { openModal('modal-reset'); }
+
+function openModal(id) {
+  closeAllModals();
+  const overlay = document.getElementById('modal-overlay');
+  const modal   = document.getElementById(id);
+  if (!modal || !overlay) return;
+  overlay.classList.add('open');
+  modal.classList.add('open');
+  activeModal = id;
+}
+
+function closeAllModals() {
+  document.getElementById('modal-overlay')?.classList.remove('open');
+  document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
+  closeCmdPalette();
+  activeModal = null;
+}
+
+function confirmAdd() {
+  const name = document.getElementById('add-name')?.value.trim();
+  if (!name) { document.getElementById('add-name')?.focus(); return; }
+  addHabit(name, addingColor);
+  closeAllModals();
+  showToast(`Habit "${name}" added`, 'success');
+}
+
+function confirmEdit() {
+  const id   = document.getElementById('edit-id')?.value;
+  const name = document.getElementById('edit-name')?.value.trim();
+  if (!name || !id) return;
+  editHabit(id, name, editingColor);
+  closeAllModals();
+  showToast('Habit updated', 'info');
+}
+
+function confirmDelete() {
+  const id = document.getElementById('edit-id')?.value;
+  if (!id) return;
+  closeAllModals();
+  deleteHabit(id);
+}
+
+// ---- COLOR PALETTE ----
+
+function buildColorPalette(containerId, selected, onChange) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  COLORS.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch' + (c===selected ? ' selected' : '');
+    sw.style.background = c;
+    sw.style.color = c;
+    sw.setAttribute('role','radio');
+    sw.setAttribute('aria-checked', c===selected);
+    sw.setAttribute('aria-label', `Color ${c}`);
+    sw.tabIndex = 0;
+    sw.onclick = () => {
+      container.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+      sw.classList.add('selected');
+      onChange(c);
+    };
+    sw.onkeydown = (e) => { if(e.key==='Enter'||e.key===' ') sw.onclick(); };
+    container.appendChild(sw);
+  });
+}
+
+// ---- TOAST ----
+
+let toastCount = 0;
+
+function showToast(msg, type='info', actionLabel=null, actionFn=null) {
+  const wrap = document.getElementById('toast-wrap');
+  if (!wrap) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+
+  const icon = type==='success' ? `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5L6 12L13 5"/></svg>`
+             : type==='danger'  ? `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 5v4M8 11.5v.5"/><circle cx="8" cy="8" r="6.5"/></svg>`
+             : `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 5.5v.5"/></svg>`;
+
+  toast.innerHTML = icon + `<span>${msg}</span>`;
+
+  if (actionLabel && actionFn) {
+    const btn = document.createElement('span');
+    btn.className = 'toast-action';
+    btn.textContent = actionLabel;
+    btn.onclick = () => { actionFn(); toast.remove(); };
+    toast.appendChild(btn);
+  }
+
+  wrap.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add('show'));
+
+  const tid = setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(()=>toast.remove(), 300);
+  }, actionFn ? 5000 : 2800);
+
+  toast.addEventListener('click', ()=>{
+    if (!actionFn) { clearTimeout(tid); toast.classList.remove('show'); setTimeout(()=>toast.remove(),300); }
+  });
+}
+
+// ---- CONFETTI ----
+
+function launchConfetti() {
+  const colors = ['#5047E5','#22C55E','#F59E0B','#EF4444','#8B5CF6','#06B6D4'];
+  const cx = window.innerWidth/2, cy = window.innerHeight/2;
+  for (let i=0;i<30;i++) {
+    setTimeout(()=>{
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      const dx = (Math.random()-0.5)*400;
+      const dy = -(Math.random()*200+100);
+      const rot= Math.random()*720;
+      piece.style.setProperty('--dx', dx+'px');
+      piece.style.setProperty('--dy', dy+'px');
+      piece.style.setProperty('--rot', rot+'deg');
+      piece.style.left = (cx + (Math.random()-0.5)*100)+'px';
+      piece.style.top  = cy+'px';
+      piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+      piece.style.animationDuration = (0.8+Math.random()*0.8)+'s';
+      document.body.appendChild(piece);
+      setTimeout(()=>piece.remove(), 1800);
+    }, i*40);
+  }
+}
+
+// ---- DRAG & DROP ----
+
+function onDragStart(e) {
+  dragSrc = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', this.dataset.id);
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.habit-row').forEach(r=>r.classList.remove('drag-over'));
+  this.classList.add('drag-over');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  if (dragSrc && dragSrc !== this) {
+    const fromId = dragSrc.dataset.id;
+    const toId   = this.dataset.id;
+    reorderHabits(fromId, toId);
+  }
+}
+
+function onDragEnd() {
+  document.querySelectorAll('.habit-row').forEach(r=>{
+    r.classList.remove('dragging','drag-over');
+  });
+  dragSrc = null;
+}
+
+function reorderHabits(fromId, toId) {
+  const fi = S.habits.findIndex(h=>h.id===fromId);
+  const ti = S.habits.findIndex(h=>h.id===toId);
+  if (fi<0||ti<0) return;
+  const [removed] = S.habits.splice(fi,1);
+  S.habits.splice(ti,0,removed);
+  S.habits.forEach((h,i)=>h.order=i);
+  save();
+  renderHabits();
+}
+
+// ---- EXPORT / IMPORT ----
+
+function exportData() {
+  const data = JSON.stringify(S, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `streakflow-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📦 Data exported!', 'success');
+}
+
+function triggerImport() {
+  document.getElementById('import-file-input')?.click();
+}
+
+document.getElementById('import-file-input')?.addEventListener('change', function(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!imported.habits || !imported.comps) throw new Error('Invalid file');
+      S = imported;
+      if (!S.settings) S.settings = {theme:'light'};
+      if (!S.archives) S.archives = [];
+      save();
+      applyTheme();
+      renderHabits();
+      renderStats();
+      updateRing();
+      renderHeader();
+      showToast('📥 Data imported!', 'success');
+    } catch (err) {
+      showToast('Import failed — invalid file', 'danger');
+    }
+  };
+  reader.readAsText(file);
+  this.value = '';
+});
+
+// ---- COMMAND PALETTE ----
+
+const CMD_ITEMS = [
+  { icon:'✦', label:'Add Habit',       shortcut:'A', fn:openAddModal },
+  { icon:'📋', label:'Habit Tracker',  shortcut:'H', fn:()=>switchPage('habits') },
+  { icon:'📊', label:'Dashboard',      shortcut:'D', fn:()=>switchPage('dashboard') },
+  { icon:'🌓', label:'Toggle Theme',   shortcut:'T', fn:toggleTheme },
+  { icon:'↻',  label:'Reset Week',     shortcut:'R', fn:openResetModal },
+  { icon:'📦', label:'Export Data',    shortcut:'',  fn:exportData },
+  { icon:'📥', label:'Import Data',    shortcut:'',  fn:triggerImport },
+];
+
+function openCmdPalette() {
+  const pal = document.getElementById('cmd-palette');
+  const ovl = document.getElementById('modal-overlay');
+  if (!pal) return;
+  pal.classList.add('open');
+  ovl?.classList.add('open');
+  activeModal = 'cmd-palette';
+  cmdFocused = 0;
+  renderCmdList('');
+  setTimeout(()=>document.getElementById('cmd-input')?.focus(), 50);
+}
+
+function closeCmdPalette() {
+  document.getElementById('cmd-palette')?.classList.remove('open');
+}
+
+function renderCmdList(query) {
+  const list = document.getElementById('cmd-list');
+  if (!list) return;
+  const q = query.toLowerCase();
+  const filtered = CMD_ITEMS.filter(c=>c.label.toLowerCase().includes(q));
+  list.innerHTML = filtered.map((c,i)=>`
+    <div class="cmd-item${i===cmdFocused?' focused':''}" onclick="runCmd(${CMD_ITEMS.indexOf(c)})">
+      <div class="cmd-item-icon">${c.icon}</div>
+      <span class="cmd-item-label">${c.label}</span>
+      ${c.shortcut ? `<span class="cmd-item-shortcut">${c.shortcut}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function runCmd(idx) {
+  const c = CMD_ITEMS[idx];
+  if (!c) return;
+  closeAllModals();
+  setTimeout(()=>c.fn(), 50);
+}
+
+document.getElementById('cmd-input')?.addEventListener('input', (e)=>{
+  cmdFocused = 0;
+  renderCmdList(e.target.value);
+});
+
+document.getElementById('cmd-input')?.addEventListener('keydown', (e)=>{
+  const list = document.getElementById('cmd-list');
+  const items = list?.querySelectorAll('.cmd-item');
+  if (!items?.length) return;
+  if (e.key==='ArrowDown') { e.preventDefault(); cmdFocused=(cmdFocused+1)%items.length; renderCmdList(document.getElementById('cmd-input').value); }
+  if (e.key==='ArrowUp')   { e.preventDefault(); cmdFocused=(cmdFocused-1+items.length)%items.length; renderCmdList(document.getElementById('cmd-input').value); }
+  if (e.key==='Enter') {
+    // find focused item index in filtered list
+    const q = document.getElementById('cmd-input').value.toLowerCase();
+    const filtered = CMD_ITEMS.filter(c=>c.label.toLowerCase().includes(q));
+    const chosen = filtered[cmdFocused];
+    if (chosen) { closeAllModals(); setTimeout(()=>chosen.fn(),50); }
+  }
+});
+
+// ---- KEYBOARD SHORTCUTS ----
+
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  const isInput = tag==='INPUT' || tag==='TEXTAREA';
+
+  // Always: ESC, Ctrl+K
+  if (e.key === 'Escape') { closeAllModals(); return; }
+  if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); openCmdPalette(); return; }
+
+  if (isInput) return;
+
+  switch(e.key.toUpperCase()) {
+    case 'A': openAddModal();        break;
+    case 'H': switchPage('habits');  break;
+    case 'D': switchPage('dashboard');break;
+    case 'T': toggleTheme();         break;
+    case 'R': openResetModal();      break;
+  }
+});
+
+// Modal close on Enter/Escape  
+document.getElementById('add-name')?.addEventListener('keydown', e=>{ if(e.key==='Enter') confirmAdd(); });
+document.getElementById('edit-name')?.addEventListener('keydown', e=>{ if(e.key==='Enter') confirmEdit(); });
+
+// ---- UTILS ----
+
+function setElText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function animateNum(id, target, duration=700) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = parseInt(el.textContent) || 0;
+  if (start === target) return;
+  const t0 = performance.now();
+  function step(t) {
+    const p = Math.min((t-t0)/duration, 1);
+    const e = 1 - Math.pow(1-p, 3);
+    el.textContent = Math.round(start + (target-start)*e);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = S.settings?.theme || 'light';
+  updateThemeIcon();
+}
+
+// ---- DEFAULT HABITS ----
+
+function addDefaultHabits() {
+  const defaults = [
+    { name:'Exercise',   color:'#22C55E' },
+    { name:'Study',      color:'#3B82F6' },
+    { name:'Reading',    color:'#8B5CF6' },
+    { name:'Meditation', color:'#F59E0B' },
+    { name:'Hydration',  color:'#06B6D4' },
+  ];
+  defaults.forEach((h,i)=>{
+    S.habits.push({ id:genId(), name:h.name, color:h.color, order:i });
+  });
+}
+
+// ---- INITIALIZATION ----
+
+function init() {
+  load();
+  applyTheme();
+
+  // Seed default habits on first load
+  if (S.habits.length === 0 && Object.keys(S.comps).length === 0) {
+    addDefaultHabits();
+    save();
+  }
+
+  // Auto reset if new week
+  checkAutoReset();
+
+  // Ensure current week data
+  ensureWeek(getCurrentWeekKey());
+
+  // Render
+  renderHeader();
+  renderHabits();
+  renderStats();
+  updateRing();
+
+  // Start with habits page visible
+  document.getElementById('page-habits')?.classList.add('active');
+
+  // Init ring circumference
+  const ring = document.getElementById('ring-fill');
+  if (ring) ring.style.strokeDasharray = String(2 * Math.PI * 11);
+
+  // Update header every minute
+  setInterval(renderHeader, 60000);
+}
+
+// Start
+init();
+</script>
+</body>
+</html>
